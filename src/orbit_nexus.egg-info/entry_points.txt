@@ -1,0 +1,2 @@
+[console_scripts]
+orbit-nexus = orbit_nexus.cli:main

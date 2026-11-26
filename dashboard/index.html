@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orbit Nexus — Merge Intelligence Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f0f1a;
+      --surface: #1a1a2e;
+      --surface2: #16213e;
+      --border: #2d2d5e;
+      --text: #e0e0ff;
+      --text-dim: #8888cc;
+      --accent: #7c3aed;
+      --accent2: #3b82f6;
+      --green: #10b981;
+      --yellow: #f59e0b;
+      --orange: #f97316;
+      --red: #ef4444;
+      --critical: #dc2626;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .logo span { color: var(--text); font-weight: 400; font-size: 0.95rem; }
+    .badge {
+      background: var(--accent);
+      color: white;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    /* ── Nav tabs ── */
+    nav {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      display: flex;
+      gap: 4px;
+    }
+    nav button {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-dim);
+      cursor: pointer;
+      font-size: 0.9rem;
+      padding: 14px 18px;
+      transition: all 0.2s;
+    }
+    nav button:hover { color: var(--text); }
+    nav button.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* ── Main layout ── */
+    main { padding: 32px; max-width: 1400px; margin: 0 auto; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    .card-title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ── Grid ── */
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+    @media (max-width: 900px) {
+      .grid-4 { grid-template-columns: repeat(2, 1fr); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    /* ── Metric cards ── */
+    .metric-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      text-align: center;
+    }
+    .metric-value {
+      font-size: 2.4rem;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .metric-label {
+      font-size: 0.8rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .metric-sub {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      margin-top: 4px;
+    }
+
+    /* Risk colors */
+    .risk-minimal .metric-value { color: var(--green); }
+    .risk-low .metric-value { color: #84cc16; }
+    .risk-medium .metric-value { color: var(--yellow); }
+    .risk-high .metric-value { color: var(--orange); }
+    .risk-critical .metric-value { color: var(--critical); }
+
+    /* ── Score gauge ── */
+    .gauge-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 0;
+    }
+    .gauge-ring {
+      position: relative;
+      width: 160px;
+      height: 160px;
+    }
+    .gauge-ring svg { transform: rotate(-90deg); }
+    .gauge-value {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+    }
+    .gauge-number { font-size: 2.2rem; font-weight: 800; }
+    .gauge-label { font-size: 0.75rem; color: var(--text-dim); }
+    .gauge-level { margin-top: 8px; font-size: 0.9rem; font-weight: 700; letter-spacing: 0.1em; }
+
+    /* ── Tables ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    th {
+      text-align: left;
+      padding: 10px 14px;
+      background: var(--surface2);
+      color: var(--text-dim);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.03); }
+
+    /* ── Badges ── */
+    .severity-badge {
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .sev-critical { background: rgba(220,38,38,0.2); color: #fca5a5; }
+    .sev-high { background: rgba(234,88,12,0.2); color: #fdba74; }
+    .sev-medium { background: rgba(234,179,8,0.2); color: #fde047; }
+    .sev-low { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+
+    /* ── Progress bars ── */
+    .progress-bar-container {
+      background: var(--surface2);
+      border-radius: 4px;
+      height: 8px;
+      overflow: hidden;
+      width: 100%;
+    }
+    .progress-bar {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.8s ease;
+    }
+    .progress-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .progress-label { width: 160px; font-size: 0.85rem; color: var(--text-dim); flex-shrink: 0; }
+    .progress-value { width: 55px; text-align: right; font-size: 0.85rem; font-weight: 600; flex-shrink: 0; }
+
+    /* ── Architecture Graph ── */
+    #arch-graph {
+      width: 100%;
+      height: 480px;
+      background: var(--surface2);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .node circle { stroke-width: 2; cursor: pointer; transition: r 0.2s; }
+    .node circle:hover { r: 14; }
+    .node text { font-size: 11px; fill: var(--text); pointer-events: none; }
+    .link { stroke: var(--border); stroke-opacity: 0.7; fill: none; }
+    .link-high { stroke: var(--red); stroke-opacity: 0.8; }
+
+    /* ── Action list ── */
+    .action-item {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .action-emoji { font-size: 1.2rem; flex-shrink: 0; }
+    .action-text { font-size: 0.875rem; line-height: 1.5; }
+    .action-text strong { color: var(--text); }
+
+    /* ── Expert cards ── */
+    .expert-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 10px;
+    }
+    .expert-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+    .expert-name { font-weight: 600; font-size: 0.95rem; }
+    .expert-meta { font-size: 0.8rem; color: var(--text-dim); }
+    .expert-score {
+      margin-left: auto;
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+    .expert-rank {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* ── Loading ── */
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 60px;
+      color: var(--text-dim);
+    }
+    .spinner {
+      width: 24px;
+      height: 24px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Misc ── */
+    .chip {
+      display: inline-block;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 0.8rem;
+      color: var(--text-dim);
+      margin: 2px;
+    }
+    .chip.active { background: rgba(124,58,237,0.2); border-color: var(--accent); color: var(--accent); }
+
+    code {
+      font-family: 'Fira Code', monospace;
+      font-size: 0.85em;
+      background: rgba(255,255,255,0.07);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .tooltip-hint { font-size: 0.75rem; color: var(--text-dim); margin-top: 4px; }
+
+    .orbit-powered {
+      text-align: center;
+      padding: 20px;
+      color: var(--text-dim);
+      font-size: 0.8rem;
+    }
+    .orbit-powered a { color: var(--accent2); text-decoration: none; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    🌌 Orbit Nexus
+    <span>Predictive Merge Intelligence</span>
+    <div class="badge">v1.0.0</div>
+  </div>
+  <div style="display:flex;gap:12px;align-items:center">
+    <span style="font-size:0.8rem;color:var(--text-dim)">Powered by</span>
+    <a href="https://docs.gitlab.com/orbit/" target="_blank"
+       style="color:var(--accent2);font-size:0.85rem;text-decoration:none;font-weight:600;">
+      GitLab Orbit ↗
+    </a>
+  </div>
+</header>
+
+<nav id="nav">
+  <button class="active" onclick="showTab('overview')">📊 Overview</button>
+  <button onclick="showTab('blast-radius')">🔥 Blast Radius</button>
+  <button onclick="showTab('experts')">👥 Expert Routing</button>
+  <button onclick="showTab('vulns')">🔒 Vulnerabilities</button>
+  <button onclick="showTab('architecture')">🏗️ Architecture</button>
+</nav>
+
+<main>
+
+  <!-- ─── Overview Tab ─────────────────────────────────────────────────── -->
+  <div id="tab-overview" class="tab-content active">
+    <div class="grid-4" id="metrics-grid">
+      <div class="loading"><div class="spinner"></div>Loading Orbit data…</div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">🎯 Composite Risk Score</div>
+        <div class="gauge-container" id="risk-gauge">
+          <div class="loading"><div class="spinner"></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">📋 Score Breakdown</div>
+        <div id="score-breakdown">
+          <div class="loading"><div class="spinner"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📋 Recommended Actions</div>
+      <div id="actions-list">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── Blast Radius Tab ──────────────────────────────────────────────── -->
+  <div id="tab-blast-radius" class="tab-content">
+    <div class="card">
+      <div class="card-title">🔥 Blast Radius Analysis</div>
+      <p class="tooltip-hint" style="margin-bottom:16px">
+        Files and projects that would be impacted by the analyzed change.
+        Data from GitLab Orbit's ImportedSymbol and Project graph.
+      </p>
+      <div id="blast-radius-content">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── Experts Tab ───────────────────────────────────────────────────── -->
+  <div id="tab-experts" class="tab-content">
+    <div class="card">
+      <div class="card-title">👥 Expert Routing — Suggested Reviewers</div>
+      <p class="tooltip-hint" style="margin-bottom:16px">
+        Ranked by composite score: code authorship (55%) + recency (30%) + depth (15%).
+        Data from GitLab Orbit's User → MergeRequest SDLC graph.
+      </p>
+      <div id="experts-content">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── Vulnerabilities Tab ───────────────────────────────────────────── -->
+  <div id="tab-vulns" class="tab-content">
+    <div class="card">
+      <div class="card-title">🔒 Vulnerability Scan — Blast Radius Exposure</div>
+      <p class="tooltip-hint" style="margin-bottom:16px">
+        Security vulnerabilities found in the blast radius of the analyzed change.
+        Data from GitLab Orbit's Vulnerability → Project graph.
+      </p>
+      <div id="vulns-content">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── Architecture Tab ──────────────────────────────────────────────── -->
+  <div id="tab-architecture" class="tab-content">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">🔗 Coupling Hotspots</div>
+        <p class="tooltip-hint" style="margin-bottom:16px">Definitions with the most importers — highest blast radius risk.</p>
+        <div id="hotspots-content">
+          <div class="loading"><div class="spinner"></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">🗺️ Architecture Graph</div>
+        <p class="tooltip-hint" style="margin-bottom:8px">Force-directed dependency graph. Red edges = high coupling.</p>
+        <svg id="arch-graph"></svg>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<div class="orbit-powered">
+  Powered by <a href="https://docs.gitlab.com/orbit/" target="_blank">GitLab Orbit</a> knowledge graph
+  · <a href="https://gitlab.com/orbit-nexus/orbit-nexus" target="_blank">Orbit Nexus on GitLab</a>
+  · MIT License
+</div>
+
+<!-- D3.js for architecture graph -->
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+
+<script>
+/* ── State ────────────────────────────────────────────────────────────────── */
+let analysisData = null;
+
+/* ── Tab switching ─────────────────────────────────────────────────────────── */
+function showTab(name) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+
+  // Lazy-render architecture graph
+  if (name === 'architecture' && analysisData) renderArchGraph();
+}
+
+/* ── Data loading ──────────────────────────────────────────────────────────── */
+async function loadDemoData() {
+  try {
+    const resp = await fetch('/api/demo');
+    if (!resp.ok) throw new Error(resp.statusText);
+    analysisData = await resp.json();
+    renderAll();
+  } catch (e) {
+    console.warn('Demo API not available, using static data:', e);
+    analysisData = getStaticDemoData();
+    renderAll();
+  }
+}
+
+function getStaticDemoData() {
+  return {
+    mr_iid: 142,
+    project_path: "acme/payments-service",
+    mr_title: "feat: redesign checkout flow for performance",
+    changed_files: ["src/payments/checkout.py", "src/payments/cart.py"],
+    blast_radius: {
+      target_files: ["src/payments/checkout.py", "src/payments/cart.py"],
+      direct_importers: [
+        {file_path: "services/api-gateway/src/middleware/auth.py", import_path: "payments.checkout", identifier_name: "Token"},
+        {file_path: "services/fraud-detection/src/validators/cart.py", import_path: "payments.checkout", identifier_name: "validate_cart"},
+        {file_path: "apps/mobile-backend/src/api/checkout.py", import_path: "payments.checkout", identifier_name: "CartResponse"},
+        {file_path: "services/notifications/src/events/order.py", import_path: "payments.cart", identifier_name: "CartItem"},
+        {file_path: "services/analytics/src/pipeline/events.py", import_path: "payments.cart", identifier_name: "CartEvent"},
+      ],
+      affected_projects: [
+        {name: "payments-service", full_path: "acme/payments-service"},
+        {name: "api-gateway", full_path: "acme/api-gateway"},
+        {name: "fraud-detection", full_path: "acme/fraud-detection"},
+        {name: "mobile-backend", full_path: "acme/mobile-backend"},
+      ],
+    },
+    experts: {
+      target_path: "acme/payments-service",
+      experts: [
+        {user: {username: "alice-chen", name: "Alice Chen"}, composite_score: 91, merged_mrs_in_area: 47, last_contribution_days: 3},
+        {user: {username: "bob-smith", name: "Bob Smith"}, composite_score: 74, merged_mrs_in_area: 31, last_contribution_days: 22},
+        {user: {username: "carol-martinez", name: "Carol Martinez"}, composite_score: 58, merged_mrs_in_area: 8, last_contribution_days: 5},
+      ],
+      knowledge_silo_risk: false,
+      bus_factor: 3,
+    },
+    vulnerabilities: {
+      scanned_path: "acme/payments-service",
+      vulnerabilities: [
+        {title: "SQL Injection in token validation", severity: "high", state: "detected", report_type: "SAST", project_path: "acme/payments-service"},
+        {title: "Insecure deserialization in cart parser", severity: "medium", state: "detected", report_type: "SAST", project_path: "acme/api-gateway"},
+      ],
+    },
+    architecture: {
+      group_or_project: "acme",
+      health_score: 62,
+      coupling_hotspots: [
+        {definition_name: "Token", file_path: "src/auth/token.py", kind: "class", coupling_score: 47, is_threshold_exceeded: true},
+        {definition_name: "validate_cart", file_path: "src/payments/checkout.py", kind: "function", coupling_score: 23, is_threshold_exceeded: true},
+        {definition_name: "CartResponse", file_path: "src/payments/models.py", kind: "class", coupling_score: 18, is_threshold_exceeded: false},
+        {definition_name: "get_user_session", file_path: "src/auth/session.py", kind: "function", coupling_score: 12, is_threshold_exceeded: false},
+      ],
+    },
+    pipeline_health: {project_path: "acme/payments-service", total_pipelines: 105, failed_count: 13, passed_count: 87, recent_reverts: 2, open_mr_count: 7},
+    risk_breakdown: {
+      blast_radius_score: 75, vulnerability_score: 55, architecture_score: 70,
+      expert_coverage_score: 20, velocity_score: 45,
+      blast_radius_contribution: 26.25, vulnerability_contribution: 13.75,
+      architecture_contribution: 14.0, expert_coverage_contribution: 3.0,
+      velocity_contribution: 2.25, total_score: 59,
+    },
+    recommended_actions: [
+      "📋 **REQUIRED**: Request review from `@alice-chen` (47 MRs in area, score: 91/100)",
+      "🔴 **REQUIRED**: Review 1 high-severity SQL Injection vulnerability — security team approval needed",
+      "🏗️ **REQUIRED**: `src/auth/token.py` has coupling score 47 (threshold: 20) — consider extracting an interface",
+      "💡 **SUGGESTED**: 4 projects affected — consider a feature flag for gradual rollout",
+      "📝 **OPTIONAL**: Add integration tests covering the affected cross-project paths",
+    ],
+  };
+}
+
+/* ── Render all sections ──────────────────────────────────────────────────── */
+function renderAll() {
+  renderMetrics();
+  renderRiskGauge();
+  renderScoreBreakdown();
+  renderActions();
+  renderBlastRadius();
+  renderExperts();
+  renderVulnerabilities();
+  renderHotspots();
+}
+
+/* ── Metrics ─────────────────────────────────────────────────────────────── */
+function renderMetrics() {
+  const d = analysisData;
+  const score = d.risk_breakdown.total_score;
+  const level = riskLevel(score);
+  const levelClass = 'risk-' + level.toLowerCase();
+
+  document.getElementById('metrics-grid').innerHTML = `
+    <div class="metric-card ${levelClass}">
+      <div class="metric-value">${score}</div>
+      <div class="metric-label">Risk Score</div>
+      <div class="metric-sub">${level} ${riskEmoji(score)}</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-value" style="color:var(--orange)">${d.blast_radius.direct_importers.length}</div>
+      <div class="metric-label">Direct Importers</div>
+      <div class="metric-sub">${d.blast_radius.affected_projects.length} projects affected</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-value" style="color:${vulnColor(d.vulnerabilities)}">${d.vulnerabilities.vulnerabilities.length}</div>
+      <div class="metric-label">Vulnerabilities</div>
+      <div class="metric-sub">in blast radius</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-value" style="color:var(--accent)">${d.experts.experts.length}</div>
+      <div class="metric-label">Experts Found</div>
+      <div class="metric-sub">${d.experts.knowledge_silo_risk ? '⚠ Silo risk' : '✓ Good coverage'}</div>
+    </div>
+  `;
+}
+
+function vulnColor(vulns) {
+  const hasCrit = vulns.vulnerabilities.some(v => v.severity === 'critical');
+  const hasHigh = vulns.vulnerabilities.some(v => v.severity === 'high');
+  if (hasCrit) return 'var(--critical)';
+  if (hasHigh) return 'var(--orange)';
+  return 'var(--green)';
+}
+
+/* ── Risk Gauge ──────────────────────────────────────────────────────────── */
+function renderRiskGauge() {
+  const score = analysisData.risk_breakdown.total_score;
+  const level = riskLevel(score);
+  const color = riskColor(score);
+  const radius = 65;
+  const circumference = 2 * Math.PI * radius;
+  const progress = (score / 100) * circumference;
+
+  document.getElementById('risk-gauge').innerHTML = `
+    <div class="gauge-ring">
+      <svg width="160" height="160" viewBox="0 0 160 160">
+        <circle cx="80" cy="80" r="${radius}" fill="none" stroke="var(--border)" stroke-width="10"/>
+        <circle cx="80" cy="80" r="${radius}" fill="none"
+          stroke="${color}" stroke-width="10"
+          stroke-dasharray="${progress} ${circumference}"
+          stroke-linecap="round"
+          style="transition: stroke-dasharray 1s ease"/>
+      </svg>
+      <div class="gauge-value">
+        <div class="gauge-number" style="color:${color}">${score}</div>
+        <div class="gauge-label">/ 100</div>
+      </div>
+    </div>
+    <div class="gauge-level" style="color:${color}">${level} ${riskEmoji(score)}</div>
+    <div style="margin-top:12px;font-size:0.8rem;color:var(--text-dim);text-align:center;max-width:220px">
+      ${mergeStrategy(score)}
+    </div>
+  `;
+}
+
+/* ── Score Breakdown ─────────────────────────────────────────────────────── */
+function renderScoreBreakdown() {
+  const rb = analysisData.risk_breakdown;
+  const rows = [
+    {label: '📏 Blast Radius', score: rb.blast_radius_score, weight: 35},
+    {label: '🔒 Vulnerability', score: rb.vulnerability_score, weight: 25},
+    {label: '🏗️ Architecture', score: rb.architecture_score, weight: 20},
+    {label: '👥 Expert Coverage', score: rb.expert_coverage_score, weight: 15},
+    {label: '📈 SDLC Velocity', score: rb.velocity_score, weight: 5},
+  ];
+
+  const html = rows.map(r => `
+    <div class="progress-row">
+      <div class="progress-label">${r.label}</div>
+      <div style="flex:1">
+        <div class="progress-bar-container">
+          <div class="progress-bar" style="width:${r.score}%;background:${riskColor(r.score)}"></div>
+        </div>
+      </div>
+      <div class="progress-value" style="color:${riskColor(r.score)}">${r.score}/100</div>
+    </div>
+  `).join('');
+  document.getElementById('score-breakdown').innerHTML = html;
+}
+
+/* ── Actions ─────────────────────────────────────────────────────────────── */
+function renderActions() {
+  const actions = analysisData.recommended_actions;
+  if (!actions || actions.length === 0) {
+    document.getElementById('actions-list').innerHTML = '<p style="color:var(--green)">✅ No critical actions required</p>';
+    return;
+  }
+  document.getElementById('actions-list').innerHTML = actions.map(a => {
+    const parts = a.split(' ');
+    const emoji = parts[0];
+    const text = parts.slice(1).join(' ').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/`(.*?)`/g, '<code>$1</code>');
+    return `<div class="action-item"><div class="action-emoji">${emoji}</div><div class="action-text">${text}</div></div>`;
+  }).join('');
+}
+
+/* ── Blast Radius ─────────────────────────────────────────────────────────── */
+function renderBlastRadius() {
+  const br = analysisData.blast_radius;
+  const projects = br.affected_projects.map(p => `
+    <tr>
+      <td><code>${p.full_path}</code></td>
+      <td>${p.name}</td>
+      <td><span class="severity-badge sev-high">DIRECT</span></td>
+    </tr>
+  `).join('');
+
+  const importers = br.direct_importers.map(i => `
+    <tr>
+      <td><code>${i.file_path}</code></td>
+      <td><code>${i.import_path}</code></td>
+      <td>${i.identifier_name || '—'}</td>
+    </tr>
+  `).join('');
+
+  document.getElementById('blast-radius-content').innerHTML = `
+    <h3 style="font-size:0.9rem;color:var(--text-dim);margin-bottom:12px;">Affected Projects (${br.affected_projects.length})</h3>
+    <table style="margin-bottom:24px">
+      <tr><th>Project Path</th><th>Name</th><th>Impact</th></tr>
+      ${projects}
+    </table>
+    <h3 style="font-size:0.9rem;color:var(--text-dim);margin-bottom:12px;">Direct Importers (${br.direct_importers.length})</h3>
+    <table>
+      <tr><th>Importing File</th><th>Import Path</th><th>Symbol</th></tr>
+      ${importers}
+    </table>
+  `;
+}
+
+/* ── Experts ─────────────────────────────────────────────────────────────── */
+function renderExperts() {
+  const expData = analysisData.experts;
+  const cards = expData.experts.map((e, i) => {
+    const initial = (e.user.name || e.user.username)[0].toUpperCase();
+    const days = e.last_contribution_days ? `${e.last_contribution_days}d ago` : 'N/A';
+    return `
+      <div class="expert-card">
+        <div class="expert-rank">${i + 1}</div>
+        <div class="expert-avatar">${initial}</div>
+        <div>
+          <div class="expert-name">@${e.user.username}</div>
+          <div class="expert-meta">${e.user.name || ''} · ${e.merged_mrs_in_area} MRs in area · last active ${days}</div>
+        </div>
+        <div class="expert-score">${Math.round(e.composite_score)}</div>
+      </div>
+    `;
+  }).join('');
+
+  const silo = expData.knowledge_silo_risk
+    ? '<div style="color:var(--red);padding:12px;background:rgba(239,68,68,0.1);border-radius:8px;margin-top:12px">⚠ Knowledge silo risk detected</div>'
+    : '<div style="color:var(--green);padding:12px;background:rgba(16,185,129,0.1);border-radius:8px;margin-top:12px">✅ Good knowledge coverage</div>';
+
+  document.getElementById('experts-content').innerHTML = cards + silo;
+}
+
+/* ── Vulnerabilities ─────────────────────────────────────────────────────── */
+function renderVulnerabilities() {
+  const vulns = analysisData.vulnerabilities.vulnerabilities;
+  if (vulns.length === 0) {
+    document.getElementById('vulns-content').innerHTML = '<p style="color:var(--green);padding:20px">✅ No vulnerabilities found in blast radius</p>';
+    return;
+  }
+  const rows = vulns.map(v => `
+    <tr>
+      <td>${v.title}</td>
+      <td><span class="severity-badge sev-${v.severity}">${v.severity.toUpperCase()}</span></td>
+      <td><code>${v.project_path || '—'}</code></td>
+      <td>${v.report_type || '—'}</td>
+      <td><span style="color:var(--yellow)">${v.state}</span></td>
+    </tr>
+  `).join('');
+  document.getElementById('vulns-content').innerHTML = `
+    <table>
+      <tr><th>Vulnerability</th><th>Severity</th><th>Project</th><th>Type</th><th>State</th></tr>
+      ${rows}
+    </table>
+  `;
+}
+
+/* ── Coupling Hotspots ────────────────────────────────────────────────────── */
+function renderHotspots() {
+  const hotspots = analysisData.architecture.coupling_hotspots;
+  const maxScore = Math.max(...hotspots.map(h => h.coupling_score));
+  const rows = hotspots.map(h => `
+    <div class="progress-row">
+      <div class="progress-label" style="width:180px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis" title="${h.file_path}">
+        <code>${h.definition_name}</code>
+      </div>
+      <div style="flex:1">
+        <div class="progress-bar-container">
+          <div class="progress-bar" style="width:${(h.coupling_score/maxScore)*100}%;background:${h.is_threshold_exceeded ? 'var(--red)' : 'var(--accent)'}"></div>
+        </div>
+        <div style="font-size:0.72rem;color:var(--text-dim);margin-top:2px">${h.file_path}</div>
+      </div>
+      <div class="progress-value" style="color:${h.is_threshold_exceeded ? 'var(--red)' : 'var(--text)'}">
+        ${h.coupling_score} ${h.is_threshold_exceeded ? '⚠' : ''}
+      </div>
+    </div>
+  `).join('');
+  document.getElementById('hotspots-content').innerHTML = rows;
+}
+
+/* ── Architecture Graph (D3) ─────────────────────────────────────────────── */
+function renderArchGraph() {
+  const svg = d3.select('#arch-graph');
+  svg.selectAll('*').remove();
+
+  const W = svg.node().clientWidth || 480;
+  const H = 480;
+  svg.attr('viewBox', `0 0 ${W} ${H}`);
+
+  // Build graph from data
+  const nodes = analysisData.blast_radius.affected_projects.map((p, i) => ({
+    id: p.full_path, name: p.name, type: 'project',
+    coupling: i === 0 ? 80 : 20 + Math.random() * 30
+  }));
+  nodes.unshift({id: '__root__', name: 'Changed Files', type: 'file', coupling: 100});
+
+  const links = analysisData.blast_radius.affected_projects.map(p => ({
+    source: '__root__', target: p.full_path,
+    high: analysisData.architecture.coupling_hotspots.some(h => h.is_threshold_exceeded)
+  }));
+
+  // Add hotspot connections
+  analysisData.architecture.coupling_hotspots.slice(0, 3).forEach((h, i) => {
+    const nodeId = `hotspot_${i}`;
+    nodes.push({id: nodeId, name: h.definition_name, type: 'hotspot', coupling: h.coupling_score});
+    links.push({source: '__root__', target: nodeId, high: h.is_threshold_exceeded});
+  });
+
+  const color = d => d.type === 'file' ? 'var(--accent)' : d.type === 'hotspot' ? 'var(--red)' : 'var(--accent2)';
+
+  const sim = d3.forceSimulation(nodes)
+    .force('link', d3.forceLink(links).id(d => d.id).distance(120))
+    .force('charge', d3.forceManyBody().strength(-200))
+    .force('center', d3.forceCenter(W / 2, H / 2))
+    .force('collision', d3.forceCollide(35));
+
+  const link = svg.append('g').selectAll('line').data(links).join('line')
+    .attr('class', d => d.high ? 'link link-high' : 'link')
+    .attr('stroke-width', d => d.high ? 2 : 1);
+
+  const node = svg.append('g').selectAll('g').data(nodes).join('g')
+    .attr('class', 'node')
+    .call(d3.drag()
+      .on('start', (evt, d) => { if (!evt.active) sim.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
+      .on('drag', (evt, d) => { d.fx = evt.x; d.fy = evt.y; })
+      .on('end', (evt, d) => { if (!evt.active) sim.alphaTarget(0); d.fx = null; d.fy = null; }));
+
+  node.append('circle')
+    .attr('r', d => d.type === 'file' ? 18 : 12)
+    .attr('fill', color)
+    .attr('fill-opacity', 0.3)
+    .attr('stroke', color)
+    .attr('stroke-width', 2);
+
+  node.append('text')
+    .attr('dy', 26)
+    .attr('text-anchor', 'middle')
+    .text(d => d.name.length > 14 ? d.name.slice(0, 14) + '…' : d.name);
+
+  sim.on('tick', () => {
+    link.attr('x1', d => d.source.x).attr('y1', d => d.source.y)
+        .attr('x2', d => d.target.x).attr('y2', d => d.target.y);
+    node.attr('transform', d => `translate(${d.x},${d.y})`);
+  });
+}
+
+/* ── Helpers ─────────────────────────────────────────────────────────────── */
+function riskLevel(score) {
+  if (score <= 25) return 'MINIMAL';
+  if (score <= 50) return 'LOW';
+  if (score <= 70) return 'MEDIUM';
+  if (score <= 85) return 'HIGH';
+  return 'CRITICAL';
+}
+function riskColor(score) {
+  if (score <= 25) return 'var(--green)';
+  if (score <= 50) return '#84cc16';
+  if (score <= 70) return 'var(--yellow)';
+  if (score <= 85) return 'var(--orange)';
+  return 'var(--critical)';
+}
+function riskEmoji(score) {
+  if (score <= 25) return '🟢'; if (score <= 50) return '🟡';
+  if (score <= 70) return '🟠'; if (score <= 85) return '🔴'; return '💀';
+}
+function mergeStrategy(score) {
+  if (score <= 25) return 'Merge freely — standard review sufficient';
+  if (score <= 50) return 'Merge after standard review';
+  if (score <= 70) return 'Require 2 expert approvals, run full test suite';
+  if (score <= 85) return 'Require architect sign-off, consider feature flag';
+  return 'Block merge — resolve critical issues first';
+}
+
+/* ── Bootstrap ───────────────────────────────────────────────────────────── */
+window.addEventListener('DOMContentLoaded', () => {
+  loadDemoData();
+});
+</script>
+</body>
+</html>

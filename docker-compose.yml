@@ -1,0 +1,31 @@
+version: "3.9"
+
+services:
+  orbit-nexus:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      ORBIT_NEXUS_GITLAB_TOKEN: ${ORBIT_NEXUS_GITLAB_TOKEN:-}
+      ORBIT_NEXUS_ORBIT_GROUP: ${ORBIT_NEXUS_ORBIT_GROUP:-}
+      ORBIT_NEXUS_ORBIT_BASE_URL: ${ORBIT_NEXUS_ORBIT_BASE_URL:-https://gitlab.com}
+      ORBIT_NEXUS_WEBHOOK_SECRET: ${ORBIT_NEXUS_WEBHOOK_SECRET:-change-me}
+      ORBIT_NEXUS_DEMO_MODE: ${ORBIT_NEXUS_DEMO_MODE:-false}
+      ORBIT_NEXUS_WEBHOOK_HOST: "0.0.0.0"
+      ORBIT_NEXUS_WEBHOOK_PORT: "8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  # Convenience: run a one-shot demo analysis and exit
+  demo:
+    build: .
+    environment:
+      ORBIT_NEXUS_DEMO_MODE: "true"
+    command: ["orbit-nexus", "analyze", "--demo", "--project", "acme/payments-service", "--mr", "42"]
+    profiles:
+      - demo

@@ -1,0 +1,27 @@
+# Node.js / Dashboard
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.env
+venv/
+env/
+.venv/
+
+# Docs (none ignored)
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Project-specific
+*.log
+coverage/
+.coverage
+htmlcov/
